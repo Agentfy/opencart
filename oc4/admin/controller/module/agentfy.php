@@ -262,6 +262,21 @@ class Agentfy extends \Opencart\System\Engine\Controller
             }
         }
 
+        $data["admin_agent"] = ["name" => "", "prompt" => ""];
+        if (!empty($data["module_agentfy_setting"]["admin_agent_id"])) {
+            try {
+                $result = $this->model_extension_agentfy_module_agentfy_api->getAgent(
+                    $data["module_agentfy_setting"]["admin_agent_id"],
+                    $this->store_id
+                );
+                if ($result) {
+                    $data["admin_agent"] = $result;
+                }
+            } catch (\Exception $e) {
+                $this->error["warning"] = $e->getMessage();
+            }
+        }
+
         $data["team"] = "";
         if (!empty($data["module_agentfy_setting"]["team_id"])) {
             try {
@@ -320,6 +335,24 @@ class Agentfy extends \Opencart\System\Engine\Controller
         $data['languages'] = $this->model_localisation_language->getLanguages();
 
         $data["prompt"] = $this->model_extension_agentfy_module_agentfy->getPrompt($this->store_id);
+
+        // MCP endpoint URL for chat
+        $data["mcp_url"] = str_replace(
+            "&amp;",
+            "&",
+            $this->url->link(
+                "extension/agentfy/module/agentfy".$this->separator."mcp",
+                "user_token=" . $this->session->data["user_token"]."&store_id=".$this->store_id,
+                true
+            )
+        );
+
+        // MCP Admin endpoint URL (catalog side, with API key auth)
+        $data["mcp_admin_url"] = HTTP_CATALOG . "index.php?route=extension/agentfy/module/agentfy|mcpAdmin";
+
+        // MCP Customer endpoint URL (for customer-facing tools like cart, search)
+        $data["mcp_customer_url"] = HTTP_CATALOG . "index.php?route=extension/agentfy/module/agentfy|mcp";
+
         $data["header"] = $this->load->controller("common/header");
         $data["column_left"] = $this->load->controller("common/column_left");
         $data["footer"] = $this->load->controller("common/footer");
@@ -358,8 +391,24 @@ class Agentfy extends \Opencart\System\Engine\Controller
                 $this->model_extension_agentfy_module_agentfy_api->updateAgentPrompt(
                     $this->request->post["module_agentfy_setting"]["agent_id"],
                     $this->request->post["module_agentfy_setting"]["team_id"],
-                    $this->request->post["agent_prompt"], 
+                    $this->request->post["agent_prompt"],
                     $this->store_id
+                );
+
+                // Create/update MCP server for Customer Agent (customer-facing tools)
+                $this->setupMcpServerForAgent(
+                    $this->request->post["module_agentfy_setting"]["agent_id"],
+                    'opencart-customer',
+                    'mcp'
+                );
+            }
+
+            // Create/update MCP server for Admin Agent (admin tools)
+            if (!empty($this->request->post["module_agentfy_setting"]["admin_agent_id"])) {
+                $this->setupMcpServerForAgent(
+                    $this->request->post["module_agentfy_setting"]["admin_agent_id"],
+                    'opencart-admin',
+                    'mcpAdmin'
                 );
             }
 
@@ -614,6 +663,15 @@ class Agentfy extends \Opencart\System\Engine\Controller
                             $setting,
                             $this->store_id
                         );
+
+                        // Create MCP server for the customer agent
+                        if (!empty($agent['id'])) {
+                            $this->setupMcpServerForAgent(
+                                $agent['id'],
+                                'opencart-customer',
+                                'mcp'
+                            );
+                        }
                     } else {
                         $data['error'][] = $this->language->get('error_knowledge');
                     }
@@ -914,6 +972,54 @@ class Agentfy extends \Opencart\System\Engine\Controller
         return !$this->error;
     }
 
+    /**
+     * Setup MCP server for an agent
+     *
+     * @param string $agentId The agent ID
+     * @param string $serverName Name for the MCP server (e.g., 'opencart-customer', 'opencart-admin')
+     * @param string $mcpMethod The MCP method name ('mcp' for customer, 'mcpAdmin' for admin)
+     */
+    private function setupMcpServerForAgent($agentId, $serverName, $mcpMethod)
+    {
+        try {
+            $this->load->model('setting/store');
+            $store_info = $this->model_setting_store->getStore($this->store_id);
+
+            if ($store_info) {
+                $store_url = $store_info['url'];
+            } else {
+                $store_url = HTTP_CATALOG;
+            }
+
+            // Build MCP endpoint URL
+            $mcpUrl = rtrim($store_url, '/') . "/index.php?route=extension/agentfy/module/agentfy|" . $mcpMethod;
+
+            // Get MCP API key for admin endpoint
+            $config = ["createdAt" => time()];
+            if ($mcpMethod === 'mcpAdmin') {
+                $setting = $this->model_setting_setting->getValue("module_agentfy_setting", $this->store_id);
+                if (!empty($setting)) {
+                    $module_setting = json_decode($setting, true);
+                    if (!empty($module_setting['mcp_api_key'])) {
+                        $config['apiKey'] = $module_setting['mcp_api_key'];
+                    }
+                }
+            }
+
+            // Create or update MCP server
+            $this->model_extension_agentfy_module_agentfy_api->upsertMcpServer(
+                $agentId,
+                $serverName,
+                $mcpUrl,
+                'HTTP',
+                $config,
+                $this->store_id
+            );
+        } catch (\Exception $e) {
+            // Log error but don't fail the save operation
+            error_log("Failed to setup MCP server for agent {$agentId}: " . $e->getMessage());
+        }
+    }
 
     public function autocompleteTeams()
     {

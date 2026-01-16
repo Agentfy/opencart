@@ -2,6 +2,9 @@
 $_['module_agentfy_setting'] = array(
 	'api_key' => '',
     'api_url' => 'https://api.agentfy.ai/v1',
+    'mcp_api_key' => '',
+    'agent_id' => '',
+    'admin_agent_id' => '',
     'index_out_of_stock' => false,
     'index_disabled_products' => false,
     'admin_only_access' => false,

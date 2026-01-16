@@ -342,6 +342,90 @@ class Api extends \Opencart\System\Engine\Model {
         }
     }
 
+    /**
+     * Get all MCP servers for an agent
+     */
+    public function getMcpServers($agentId, $store_id)
+    {
+        $response = $this->request("GET", "/agents/" . $agentId . "/mcp-servers", [], $store_id, "");
+
+        if (!empty($response["data"])) {
+            return $response["data"];
+        }
+        return [];
+    }
+
+    /**
+     * Get MCP server by name for an agent
+     */
+    public function getMcpServerByName($agentId, $name, $store_id)
+    {
+        $servers = $this->getMcpServers($agentId, $store_id);
+        foreach ($servers as $server) {
+            if ($server['name'] === $name) {
+                return $server;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Create MCP server for an agent
+     */
+    public function addMcpServer($agentId, $name, $url, $type = 'HTTP', $config = [], $store_id = 0)
+    {
+        $response = $this->request("POST", "/agents/" . $agentId . "/mcp-servers", [
+            "name" => $name,
+            "url" => $url,
+            "type" => $type,
+            "config" => $config
+        ], $store_id, "");
+
+        return !empty($response["data"]) ? $response["data"] : null;
+    }
+
+    /**
+     * Update MCP server
+     */
+    public function updateMcpServer($agentId, $mcpServerId, $name, $url, $type = 'HTTP', $config = [], $store_id = 0)
+    {
+        $response = $this->request("PUT", "/agents/" . $agentId . "/mcp-servers/" . $mcpServerId, [
+            "name" => $name,
+            "url" => $url,
+            "type" => $type,
+            "config" => $config
+        ], $store_id, "");
+
+        return !empty($response["data"]) ? $response["data"] : null;
+    }
+
+    /**
+     * Delete MCP server
+     */
+    public function deleteMcpServer($agentId, $mcpServerId, $store_id)
+    {
+        $this->request("DELETE", "/agents/" . $agentId . "/mcp-servers/" . $mcpServerId, [], $store_id);
+    }
+
+    /**
+     * Create or update MCP server for an agent (upsert by name)
+     */
+    public function upsertMcpServer($agentId, $name, $url, $type = 'HTTP', $config = [], $store_id = 0)
+    {
+        $existingServer = $this->getMcpServerByName($agentId, $name, $store_id);
+
+        if ($existingServer) {
+            // Update existing server if URL changed
+            if ($existingServer['url'] !== $url || $existingServer['type'] !== $type) {
+                return $this->updateMcpServer($agentId, $existingServer['id'], $name, $url, $type, $config, $store_id);
+            }
+            return $existingServer;
+        } else {
+            // Create new server
+            return $this->addMcpServer($agentId, $name, $url, $type, $config, $store_id);
+        }
+    }
+
     public function getKnowledge($id, $store_id)
     {
         $response = $this->request("GET", "/knowledges/" . $id, [], $store_id);
@@ -402,9 +486,11 @@ class Api extends \Opencart\System\Engine\Model {
         }
 
         $response = curl_exec($curl);
+
         $status = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         $errors = curl_error($curl);
         $responseContent = array();
+
         if (!empty($response)) {
             $responseContent = json_decode($response, true);
         }
