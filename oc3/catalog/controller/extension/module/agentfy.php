@@ -3,6 +3,13 @@ class ControllerExtensionModuleAgentFy extends Controller
 {
   private $error = [];
 
+  public function __construct($registry) {
+    parent::__construct($registry);
+    if(!isset($this->user)){
+        $this->user = new Cart\User($registry);
+    }
+  }
+
   public function getData()
   {
     $this->load->model("extension/module/agentfy");
@@ -84,12 +91,446 @@ class ControllerExtensionModuleAgentFy extends Controller
         (array) $this->config->get("module_agentfy_setting")
       );
 
-      if ($setting['admin_only_access'] && !isset($this->session->data['user_id'])) {
+      if ($setting['admin_only_access'] && !$this->user->isLogged()) {
         return;
       }
       $timestamp = round(microtime(true) * 1000);
 
       $this->document->addScript("catalog/view/javascript/agentfy.js?t=" . $timestamp);
     }
+  }
+
+  public function mcp() {
+    $this->response->addHeader('Content-Type: application/json');
+
+    // Handle session ID from query parameter, header, or request params
+    $session_id = null;
+    if (!empty($this->request->get['session_id'])) {
+      $session_id = $this->request->get['session_id'];
+    } elseif (!empty($this->request->server['HTTP_X_SESSION_ID'])) {
+      $session_id = $this->request->server['HTTP_X_SESSION_ID'];
+    }
+
+    // Restart session with provided session_id if available
+    if ($session_id && preg_match('/^[a-zA-Z0-9,\-]{22,52}$/', $session_id)) {
+      session_id($session_id);
+      session_start();
+    }
+
+    $input = file_get_contents('php://input');
+    $request = json_decode($input, true);
+
+    if (!$request || !isset($request['method'])) {
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $request['id'] ?? null,
+        'error' => [
+          'code' => -32700,
+          'message' => 'Parse error'
+        ]
+      ]));
+      return;
+    }
+
+    $method = $request['method'];
+    $id = $request['id'] ?? null;
+    $params = $request['params'] ?? [];
+
+    // Handle session_id from params (for any method)
+    if (!empty($params['session_id']) && preg_match('/^[a-zA-Z0-9,\-]{22,52}$/', $params['session_id'])) {
+      session_id($params['session_id']);
+      session_start();
+      $session_id = $params['session_id'];
+    }
+
+    // Handle session_id from arguments (for tools/call)
+    if ($method === 'tools/call' && !empty($params['arguments']['session_id']) && preg_match('/^[a-zA-Z0-9,\-]{22,52}$/', $params['arguments']['session_id'])) {
+      session_id($params['arguments']['session_id']);
+      session_start();
+      $session_id = $params['arguments']['session_id'];
+    }
+
+    // Handle initialize
+    if ($method === 'initialize') {
+      // Get current session ID (or generate new one)
+      $current_session_id = session_id();
+
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $id,
+        'result' => [
+          'protocolVersion' => '2024-11-05',
+          'capabilities' => [
+            'tools' => [
+              'listChanged' => true
+            ]
+          ],
+          'serverInfo' => [
+            'name' => 'agentfy-chat',
+            'version' => '1.0.0'
+          ],
+          'session_id' => $current_session_id
+        ]
+      ]));
+      return;
+    }
+
+    // Handle tools/list
+    if ($method === 'tools/list') {
+      $this->load->model('extension/module/agentfy/tools');
+      $tools = $this->model_extension_module_agentfy_tools->getAllToolsSchemas();
+
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $id,
+        'result' => [
+          'tools' => $tools
+        ]
+      ]));
+      return;
+    }
+
+    // Handle tools/call
+    if ($method === 'tools/call') {
+      $toolName = $params['name'] ?? '';
+      $arguments = $params['arguments'] ?? [];
+
+      $result = null;
+
+      if ($toolName === 'chat') {
+        $this->load->model('extension/module/agentfy/chat');
+        $data = $this->model_extension_module_agentfy_chat->getChatData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => $data['text']
+            ]
+          ]
+        ];
+      } elseif ($toolName === 'search_products') {
+        $this->load->model('extension/module/agentfy/product');
+        $data = $this->model_extension_module_agentfy_product->getSearchProductsData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            ]
+          ],
+          'isError' => false
+        ];
+      } elseif ($toolName === 'list_categories') {
+        $this->load->model('extension/module/agentfy/category');
+        $data = $this->model_extension_module_agentfy_category->getListCategoriesData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            ]
+          ],
+          'isError' => false
+        ];
+      } elseif ($toolName === 'list_manufacturers') {
+        $this->load->model('extension/module/agentfy/manufacturer');
+        $data = $this->model_extension_module_agentfy_manufacturer->getListManufacturersData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            ]
+          ],
+          'isError' => false
+        ];
+      } elseif ($toolName === 'get_cart') {
+        $this->load->model('extension/module/agentfy/cart');
+        $data = $this->model_extension_module_agentfy_cart->getCartData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            ]
+          ],
+          'isError' => false
+        ];
+      } elseif ($toolName === 'add_to_cart') {
+        $this->load->model('extension/module/agentfy/cart');
+        $data = $this->model_extension_module_agentfy_cart->getAddToCartData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            ]
+          ],
+          'isError' => !$data['success']
+        ];
+      } elseif ($toolName === 'update_cart') {
+        $this->load->model('extension/module/agentfy/cart');
+        $data = $this->model_extension_module_agentfy_cart->getUpdateCartData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            ]
+          ],
+          'isError' => !$data['success']
+        ];
+      } elseif ($toolName === 'remove_from_cart') {
+        $this->load->model('extension/module/agentfy/cart');
+        $data = $this->model_extension_module_agentfy_cart->getRemoveFromCartData($arguments);
+        $result = [
+          'content' => [
+            [
+              'type' => 'text',
+              'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+            ]
+          ],
+          'isError' => !$data['success']
+        ];
+      } else {
+        $this->response->setOutput(json_encode([
+          'jsonrpc' => '2.0',
+          'id' => $id,
+          'error' => [
+            'code' => -32601,
+            'message' => 'Method not found'
+          ]
+        ]));
+        return;
+      }
+
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $id,
+        'result' => $result
+      ]));
+      return;
+    }
+
+    // Unknown method
+    $this->response->setOutput(json_encode([
+      'jsonrpc' => '2.0',
+      'id' => $id,
+      'error' => [
+        'code' => -32601,
+        'message' => 'Method not found'
+      ]
+    ]));
+  }
+
+  /**
+   * MCP Admin endpoint - provides admin tools via API key authentication
+   * This endpoint allows external services (like agentfy.ai) to manage products, categories, manufacturers
+   */
+  public function mcpAdmin() {
+    $this->response->addHeader('Content-Type: application/json');
+    $this->response->addHeader('Access-Control-Allow-Origin: *');
+    $this->response->addHeader('Access-Control-Allow-Methods: POST, OPTIONS');
+    $this->response->addHeader('Access-Control-Allow-Headers: Content-Type, X-Api-Key, Authorization');
+
+    // Handle preflight OPTIONS request
+    if ($this->request->server['REQUEST_METHOD'] === 'OPTIONS') {
+      $this->response->setOutput('');
+      return;
+    }
+
+    // Get API key from header or query parameter
+    $api_key = null;
+    if (!empty($this->request->server['HTTP_X_API_KEY'])) {
+      $api_key = $this->request->server['HTTP_X_API_KEY'];
+    } elseif (!empty($this->request->server['HTTP_AUTHORIZATION'])) {
+      // Support Bearer token format
+      $auth = $this->request->server['HTTP_AUTHORIZATION'];
+      if (preg_match('/^Bearer\s+(.+)$/i', $auth, $matches)) {
+        $api_key = $matches[1];
+      }
+    } elseif (!empty($this->request->get['api_key'])) {
+      $api_key = $this->request->get['api_key'];
+    }
+
+    // Validate API key
+    $_config = new Config();
+    $_config->load("agentfy");
+
+    $config_setting = $_config->get("agentfy_setting");
+    $setting = array_replace_recursive(
+      (array) $config_setting,
+      (array) $this->config->get("module_agentfy_setting")
+    );
+
+    $valid_api_key = $setting['mcp_api_key'] ?? '';
+
+    if (empty($valid_api_key) || empty($api_key) || !hash_equals($valid_api_key, $api_key)) {
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => null,
+        'error' => [
+          'code' => -32603,
+          'message' => 'Invalid or missing API key'
+        ]
+      ]));
+      return;
+    }
+
+    $input = file_get_contents('php://input');
+    $request = json_decode($input, true);
+
+    if (!$request || !isset($request['method'])) {
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $request['id'] ?? null,
+        'error' => [
+          'code' => -32700,
+          'message' => 'Parse error'
+        ]
+      ]));
+      return;
+    }
+
+    $method = $request['method'];
+    $id = $request['id'] ?? null;
+    $params = $request['params'] ?? [];
+
+    // Handle initialize
+    if ($method === 'initialize') {
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $id,
+        'result' => [
+          'protocolVersion' => '2024-11-05',
+          'capabilities' => [
+            'tools' => [
+              'listChanged' => true
+            ]
+          ],
+          'serverInfo' => [
+            'name' => 'agentfy-admin-mcp',
+            'version' => '1.0.0'
+          ]
+        ]
+      ]));
+      return;
+    }
+
+    // Handle tools/list
+    if ($method === 'tools/list') {
+      $this->load->model('extension/module/agentfy/admin');
+      $tools = $this->model_extension_module_agentfy_admin->getAllToolsSchemas();
+
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $id,
+        'result' => [
+          'tools' => $tools
+        ]
+      ]));
+      return;
+    }
+
+    // Handle tools/call
+    if ($method === 'tools/call') {
+      $toolName = $params['name'] ?? '';
+      $arguments = $params['arguments'] ?? [];
+
+      $this->load->model('extension/module/agentfy/admin');
+
+      $result = null;
+      $data = null;
+      $isError = false;
+
+      // Products tools
+      if ($toolName === 'admin_list_products') {
+        $data = $this->model_extension_module_agentfy_admin->listProducts($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_get_product') {
+        $data = $this->model_extension_module_agentfy_admin->getProduct($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_create_product') {
+        $data = $this->model_extension_module_agentfy_admin->createProduct($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_update_product') {
+        $data = $this->model_extension_module_agentfy_admin->updateProduct($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_delete_product') {
+        $data = $this->model_extension_module_agentfy_admin->deleteProduct($arguments);
+        $isError = !$data['success'];
+      }
+      // Categories tools
+      elseif ($toolName === 'admin_list_categories') {
+        $data = $this->model_extension_module_agentfy_admin->listCategories($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_get_category') {
+        $data = $this->model_extension_module_agentfy_admin->getCategory($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_create_category') {
+        $data = $this->model_extension_module_agentfy_admin->createCategory($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_update_category') {
+        $data = $this->model_extension_module_agentfy_admin->updateCategory($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_delete_category') {
+        $data = $this->model_extension_module_agentfy_admin->deleteCategory($arguments);
+        $isError = !$data['success'];
+      }
+      // Manufacturers tools
+      elseif ($toolName === 'admin_list_manufacturers') {
+        $data = $this->model_extension_module_agentfy_admin->listManufacturers($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_get_manufacturer') {
+        $data = $this->model_extension_module_agentfy_admin->getManufacturer($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_create_manufacturer') {
+        $data = $this->model_extension_module_agentfy_admin->createManufacturer($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_update_manufacturer') {
+        $data = $this->model_extension_module_agentfy_admin->updateManufacturer($arguments);
+        $isError = !$data['success'];
+      } elseif ($toolName === 'admin_delete_manufacturer') {
+        $data = $this->model_extension_module_agentfy_admin->deleteManufacturer($arguments);
+        $isError = !$data['success'];
+      } else {
+        $this->response->setOutput(json_encode([
+          'jsonrpc' => '2.0',
+          'id' => $id,
+          'error' => [
+            'code' => -32601,
+            'message' => 'Tool not found: ' . $toolName
+          ]
+        ]));
+        return;
+      }
+
+      $result = [
+        'content' => [
+          [
+            'type' => 'text',
+            'text' => json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT)
+          ]
+        ],
+        'isError' => $isError
+      ];
+
+      $this->response->setOutput(json_encode([
+        'jsonrpc' => '2.0',
+        'id' => $id,
+        'result' => $result
+      ]));
+      return;
+    }
+
+    // Unknown method
+    $this->response->setOutput(json_encode([
+      'jsonrpc' => '2.0',
+      'id' => $id,
+      'error' => [
+        'code' => -32601,
+        'message' => 'Method not found'
+      ]
+    ]));
   }
 }

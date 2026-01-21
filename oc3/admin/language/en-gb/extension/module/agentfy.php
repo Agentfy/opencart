@@ -6,6 +6,9 @@ $_['heading_title']     = 'Agentfy.AI';
 $_['text_extension']    = 'Extensions';
 $_['text_success']      = 'Success: You have modified Agentfy.AI!';
 $_['text_edit']         = 'Edit Agentfy.AI';
+$_['text_none']         = '--- None ---';
+$_['text_enabled']      = 'Enabled';
+$_['text_disabled']     = 'Disabled';
 $_['text_indexing']     = 'Indexing';
 $_['text_sources']      = 'Sources';
 $_['text_count_documents'] = 'Count Documents';
@@ -91,3 +94,36 @@ $_['error_team'] = 'The team can not be created';
 $_['error_token'] = 'Login credentials are not correct';
 $_['error_api_key'] = 'Something happened during API key creation';
 $_['error_knowledge'] = 'Something happened during knowledge creation';
+
+// Admin Agent
+$_['entry_admin_agent'] = 'Admin Agent';
+$_['text_customer_agent'] = 'Customer Chat Agent';
+$_['text_customer_agent_help'] = 'This agent will be used for the customer-facing chat widget on your storefront.';
+$_['text_admin_agent'] = 'Admin Chat Agent';
+$_['text_admin_agent_help'] = 'This agent will be used in the AI Chat tab for store administration. It should have access to MCP tools for managing products, categories, and manufacturers.';
+
+// Chat tab
+$_['tab_chat']          = 'AI Chat';
+$_['text_chat_title']   = 'AI Assistant';
+$_['text_chat_subtitle'] = 'Chat with AI to manage your store. You can ask to create, update or delete products, categories and manufacturers.';
+$_['text_chat_placeholder'] = 'Type your message... (e.g., "Create a new product called iPhone 15")';
+$_['text_chat_send']    = 'Send';
+$_['text_chat_examples'] = 'Examples:';
+$_['text_chat_example_1'] = 'Show me all products';
+$_['text_chat_example_2'] = 'Create a new category "Electronics"';
+$_['text_chat_example_3'] = 'Update product ID 40 price to $99.99';
+$_['text_chat_example_4'] = 'List all manufacturers';
+$_['text_chat_connecting'] = 'Connecting to AI...';
+$_['text_chat_error']   = 'Error connecting to chat service';
+$_['text_chat_tool_call'] = 'Calling:';
+$_['text_chat_no_agent'] = 'Please select an Admin Agent in the Agent tab first to use AI Chat.';
+
+// MCP API
+$_['entry_mcp_api_key'] = 'MCP API Key';
+$_['text_mcp_api_key_help'] = 'API key for external MCP access. Use this key to connect agentfy.ai or other services to manage your store via MCP protocol.';
+$_['text_mcp_endpoint'] = 'MCP Admin Endpoint';
+$_['text_mcp_endpoint_help'] = 'Use this URL to connect your store to agentfy.ai MCP server. Add the API key in the X-Api-Key header.';
+$_['text_mcp_customer_endpoint'] = 'MCP Customer Endpoint';
+$_['text_mcp_customer_endpoint_help'] = 'Use this URL for customer-facing tools (cart, product search, categories). No API key required - uses session for cart operations.';
+$_['button_generate_key'] = 'Generate Key';
+$_['button_copy'] = 'Copy';

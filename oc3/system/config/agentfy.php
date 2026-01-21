@@ -2,6 +2,8 @@
 $_['module_agentfy_setting'] = array(
 	'api_key' => '',
     'api_url' => 'https://api.agentfy.ai/v1',
+    'mcp_api_key' => '',
+    'admin_agent_id' => '',
     'topseller_count' => 10,
     'admin_only_access' => false,
     'index_out_of_stock' => false,

@@ -63,6 +63,9 @@
                                 <a href="#tab-sources" data-toggle="tab">{{ tab_sources }}</a>
                             </li>
                             <li>
+                                <a href="#tab-chat" data-toggle="tab">{{ tab_chat }}</a>
+                            </li>
+                            <li>
                                 <a href="#tab-catalog" data-toggle="tab">{{ tab_catalog }}</a>
                             </li>
                             <li>
@@ -107,10 +110,48 @@
                                 </div>
                             </div>
                             <div class="form-group">
+                                <label class="col-sm-2 control-label" for="input-mcp-api-key">{{ entry_mcp_api_key }}</label>
+                                <div class="col-sm-10">
+                                    <div class="input-group">
+                                        <input type="text" name="module_agentfy_setting[mcp_api_key]" value="{{ module_agentfy_setting['mcp_api_key'] }}" placeholder="{{ entry_mcp_api_key }}" id="input-mcp-api-key" class="form-control" readonly/>
+                                        <span class="input-group-btn">
+                                            <button type="button" class="btn btn-default" id="btn-generate-mcp-key">{{ button_generate_key }}</button>
+                                            <button type="button" class="btn btn-default" id="btn-copy-mcp-key">{{ button_copy }}</button>
+                                        </span>
+                                    </div>
+                                    <small class="help-block">{{ text_mcp_api_key_help }}</small>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label">{{ text_mcp_endpoint }}</label>
+                                <div class="col-sm-10">
+                                    <div class="input-group">
+                                        <input type="text" value="{{ mcp_admin_url }}" id="input-mcp-endpoint" class="form-control" readonly/>
+                                        <span class="input-group-btn">
+                                            <button type="button" class="btn btn-default" id="btn-copy-mcp-endpoint">{{ button_copy }}</button>
+                                        </span>
+                                    </div>
+                                    <small class="help-block">{{ text_mcp_endpoint_help }}</small>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="col-sm-2 control-label">{{ text_mcp_customer_endpoint }}</label>
+                                <div class="col-sm-10">
+                                    <div class="input-group">
+                                        <input type="text" value="{{ mcp_customer_url }}" id="input-mcp-customer-endpoint" class="form-control" readonly/>
+                                        <span class="input-group-btn">
+                                            <button type="button" class="btn btn-default" id="btn-copy-mcp-customer-endpoint">{{ button_copy }}</button>
+                                        </span>
+                                    </div>
+                                    <small class="help-block">{{ text_mcp_customer_endpoint_help }}</small>
+                                </div>
+                            </div>
+                            <div class="form-group">
                                 <label class="col-sm-2 control-label" for="input-team">{{ entry_team }}</label>
                                 <div class="col-sm-10">
                                     <div class="input-group">
-                                        <input type="text" name="team" value="{{ team }}" placeholder="{{ entry_team }}" id="input-team" class="form-control"/>
+                                        <input type="text" name="team" value="{{ team }}" placeholder="{{ entry_team }}" id="input-team" dv-data-oc-target="autocomplete-team" class="form-control" autocomplete="off"/>
+                                        <ul id="autocomplete-team" class="dropdown-menu"></ul>
                                         <span class="input-group-btn">
                                             <button class="btn btn-primary" type="button" data-toggle="modal" data-target="#team_modal">{{ button_create_team }}</button>
                                         </span>
@@ -221,29 +262,51 @@
                         <div class="tab-pane" id="tab-catalog">
                             <h1>{{tab_catalog}}</h1>
                             <p>{{ text_subtitle_agent|replace({'<NAME OF KNOWLEDGE>': store_name}) }}</p>
-                            <div class="form-group">
-                                <label class="col-sm-2 control-label" for="input-agent">{{ entry_agent }}</label>
-                                <div class="col-sm-10">
-                                    <div class="input-group">
-                                        <input type="text" name="agent" value="{{ agent.name }}" placeholder="{{ entry_agent }}" id="input-agent" class="form-control"/>
-                                        <span class="input-group-btn">
-                                            <button class="btn btn-primary" type="button" data-toggle="modal" data-target="#agent_modal">{{ button_create_agent }}</button>
-                                        </span>
+                            <fieldset>
+                                <legend>{{ text_customer_agent }}</legend>
+                                <div class="form-group">
+                                    <label class="col-sm-2 control-label" for="input-agent">{{ entry_agent }}</label>
+                                    <div class="col-sm-10">
+                                        <div class="input-group">
+                                            <input type="text" name="agent" value="{{ agent.name }}" placeholder="{{ entry_agent }}" id="input-agent" dv-data-oc-target="autocomplete-agent" class="form-control" autocomplete="off"/>
+                                            <ul id="autocomplete-agent" class="dropdown-menu"></ul>
+                                            <span class="input-group-btn">
+                                                <button class="btn btn-primary" type="button" data-toggle="modal" data-target="#agent_modal">{{ button_create_agent }}</button>
+                                            </span>
+                                        </div>
+                                        <input type="hidden" name="module_agentfy_setting[agent_id]" id="agent_id" value="{{ module_agentfy_setting['agent_id'] }}"/>
+                                        <small class="help-block">{{ text_customer_agent_help }}</small>
+                                        {% if error_agent %}
+                                            <div class="text-danger">{{ error_agent }}</div>
+                                        {% endif %}
                                     </div>
-                                    <input type="hidden" name="module_agentfy_setting[agent_id]" id="agent_id" value="{{ module_agentfy_setting['agent_id'] }}"/>
-                                    {% if error_agent %}
-                                        <div class="text-danger">{{ error_agent }}</div>
-                                    {% endif %}
                                 </div>
-                            </div>
-                            {% if module_agentfy_setting['agent_id'] %}
-                            <div class="form-group">
-                                <label class="col-sm-2 control-label" for="input-agent-prompt">{{ entry_agent_prompt }}</label>
-                                <div class="col-sm-10">
-                                    <textarea rows="20" name="agent_prompt" id="input-agent-prompt" class="form-control">{{ agent.prompt }}</textarea>
+                                {% if module_agentfy_setting['agent_id'] %}
+                                <div class="form-group">
+                                    <label class="col-sm-2 control-label" for="input-agent-prompt">{{ entry_agent_prompt }}</label>
+                                    <div class="col-sm-10">
+                                        <textarea rows="10" name="agent_prompt" id="input-agent-prompt" class="form-control">{{ agent.prompt }}</textarea>
+                                    </div>
                                 </div>
-                            </div>
-                            {% endif %}
+                                {% endif %}
+                            </fieldset>
+                            <fieldset>
+                                <legend>{{ text_admin_agent }}</legend>
+                                <div class="form-group">
+                                    <label class="col-sm-2 control-label" for="input-admin-agent">{{ entry_admin_agent }}</label>
+                                    <div class="col-sm-10">
+                                        <div class="input-group">
+                                            <input type="text" name="admin_agent" value="{{ admin_agent.name }}" placeholder="{{ entry_admin_agent }}" id="input-admin-agent" dv-data-oc-target="autocomplete-admin-agent" class="form-control" autocomplete="off"/>
+                                            <ul id="autocomplete-admin-agent" class="dropdown-menu"></ul>
+                                            <span class="input-group-btn">
+                                                <button class="btn btn-primary" type="button" data-toggle="modal" data-target="#admin_agent_modal">{{ button_create_agent }}</button>
+                                            </span>
+                                        </div>
+                                        <input type="hidden" name="module_agentfy_setting[admin_agent_id]" id="admin_agent_id" value="{{ module_agentfy_setting['admin_agent_id'] }}"/>
+                                        <small class="help-block">{{ text_admin_agent_help }}</small>
+                                    </div>
+                                </div>
+                            </fieldset>
                         </div>
                         {% if module_agentfy_setting['api_key'] %}
                         <div class="tab-pane" id="tab-display">
@@ -424,6 +487,37 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="tab-pane" id="tab-chat">
+                            <h1>{{ text_chat_title }}</h1>
+                            <p>{{ text_chat_subtitle }}</p>
+                            {% if module_agentfy_setting['admin_agent_id'] %}
+                            <div class="agentfy-chat-container">
+                                <div class="agentfy-chat-messages" id="chat-messages">
+                                    <div class="agentfy-chat-welcome">
+                                        <div class="agentfy-chat-examples">
+                                            <p><strong>{{ text_chat_examples }}</strong></p>
+                                            <div class="agentfy-chat-example-grid">
+                                                <button type="button" class="agentfy-chat-example-btn" data-message="{{ text_chat_example_1 }}">{{ text_chat_example_1 }}</button>
+                                                <button type="button" class="agentfy-chat-example-btn" data-message="{{ text_chat_example_2 }}">{{ text_chat_example_2 }}</button>
+                                                <button type="button" class="agentfy-chat-example-btn" data-message="{{ text_chat_example_3 }}">{{ text_chat_example_3 }}</button>
+                                                <button type="button" class="agentfy-chat-example-btn" data-message="{{ text_chat_example_4 }}">{{ text_chat_example_4 }}</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="agentfy-chat-input-container">
+                                    <textarea id="chat-input" class="form-control" placeholder="{{ text_chat_placeholder }}" rows="2"></textarea>
+                                    <button type="button" id="chat-send-btn" class="btn btn-primary">
+                                        <i class="fa fa-paper-plane"></i> {{ text_chat_send }}
+                                    </button>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="alert alert-warning">
+                                <i class="fa fa-exclamation-triangle"></i> {{ text_chat_no_agent }}
+                            </div>
+                            {% endif %}
+                        </div>
                     </div>
                     {% endif %}
                 </form>
@@ -460,6 +554,40 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">{{button_close}}</button>
                     <button type="button" class="btn btn-primary button_create_agent">{{button_create_agent}}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="admin_agent_modal" class="modal fade">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="agent_modal_label">{{text_modal_title}}</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <form action="{{ createAgent }}" method="post" enctype="multipart/form-data" id="form-create-admin-agent" class="form-horizontal">
+                        <div class="form-group">
+                            <label class="col-sm-2 control-label" for="input-name">{{ entry_name }}</label>
+                            <div class="col-sm-10">
+                                <input type="text" name="name" placeholder="{{ entry_name }}" id="input-name" class="form-control" value="{{store_name}}"/>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="col-sm-2 control-label" for="input-prompt">{{ entry_prompt }}</label>
+                            <div class="col-sm-10">
+                                <textarea name="prompt" placeholder="{{ entry_prompt }}" id="input-prompt" class="form-control" rows="10">{{prompt}}</textarea>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">{{button_close}}</button>
+                    <button type="button" class="btn btn-primary button_create_admin_agent">{{button_create_agent}}</button>
                 </div>
             </div>
         </div>
@@ -573,6 +701,34 @@ $('.module-agentfy').on('input', '[name^=module_agentfy_display]', function (e) 
     }
     lucide.createIcons();
 })
+$('.module-agentfy').on('click', '.button_create_admin_agent', function() {
+    $.ajax({
+        type: 'post',
+        url: $('#form-create-admin-agent').attr('action'),
+        data: $('#form-create-admin-agent').serialize(),
+        dataType: 'json',
+        beforeSend: function() {
+            $('.button_create_admin_agent').button('loading');
+        },
+        success: function(json) {
+            $('.module-agentfy .alert-success').remove();
+
+            if (json['success']) {
+                $('.module-agentfy > .container-fluid').prepend('<div class="alert alert-success alert-dismissible"><i class="fa fa-check-circle"></i><button type="button" class="close" data-dismiss="alert">&times;</button> ' + json['success'] + '</div>');
+
+                $('html, body').animate({scrollTop: $('.module-agentfy > .container-fluid .alert-success').offset().top}, 'slow');
+        $('#admin_agent_modal').modal('hide');
+        if (json['agent']) {
+            $('input[name=\'module_agentfy_setting[admin_agent_id]\']').val(json['agent'].id)
+            $('[name=admin_agent]').val(json['agent'].name)
+        }
+            }
+        },
+        error: function(xhr, ajaxOptions, thrownError) {
+            console.log(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+        }
+    });
+});
 $('.module-agentfy').on('click', '.button_create_agent', function() {
     $.ajax({
         type: 'post',
@@ -691,57 +847,82 @@ $('.module-agentfy').on('click', '.button-save', function() {
     });
 });
 
-$('input[name=\'agent\']').autocomplete({
-'source': function(request, response) {
-    $.ajax({
-        url: 'index.php?route=extension/module/agentfy/autocompleteAgents&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
-        dataType: 'json',
-        success: function(json) {
-            json.unshift({
-                agent_id: 0,
-                name: '{{ text_none }}'
-            });
+$('input[name=\'agent\']').ai_autocomplete({
+    'source': function(request, response) {
+        $.ajax({
+            url: 'index.php?route=extension/module/agentfy/autocompleteAgents&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
+            dataType: 'json',
+            success: function(json) {
+                json.unshift({
+                    agent_id: 0,
+                    name: '{{ text_none }}'
+                });
 
-            response($.map(json, function(item) {
-                return {
-                    label: item['name'],
-                    value: item['agent_id']
-                }
-            }));
-        }
-    });
-},
-'select': function(item) {
-    $('input[name=\'agent\']').val(item['label']);
-    $('input[name=\'module_agentfy_setting[agent_id]\']').val(item['value']);
-}
+                response($.map(json, function(item) {
+                    return {
+                        label: item['name'],
+                        value: item['agent_id']
+                    }
+                }));
+            }
+        });
+    },
+    'select': function(item) {
+        $('input[name=\'agent\']').val(item['label']);
+        $('input[name=\'module_agentfy_setting[agent_id]\']').val(item['value']);
+    }
 });
 
+$('input[name=\'admin_agent\']').ai_autocomplete({
+    'source': function(request, response) {
+        $.ajax({
+            url: 'index.php?route=extension/module/agentfy/autocompleteAgents&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
+            dataType: 'json',
+            success: function(json) {
+                json.unshift({
+                    agent_id: 0,
+                    name: '{{ text_none }}'
+                });
 
-$('input[name=\'team\']').autocomplete({
-'source': function(request, response) {
-    $.ajax({
-        url: 'index.php?route=extension/module/agentfy/autocompleteTeams&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
-        dataType: 'json',
-        success: function(json) {
-            json.unshift({
-                agent_id: 0,
-                name: '{{ text_none }}'
-            });
+                response($.map(json, function(item) {
+                    return {
+                        label: item['name'],
+                        value: item['agent_id']
+                    }
+                }));
+            }
+        });
+    },
+    'select': function(item) {
+        $('input[name=\'admin_agent\']').val(item['label']);
+        $('input[name=\'module_agentfy_setting[admin_agent_id]\']').val(item['value']);
+    }
+});
 
-            response($.map(json, function(item) {
-                return {
-                    label: item['name'],
-                    value: item['team_id']
-                }
-            }));
-        }
-    });
-},
-'select': function(item) {
-    $('input[name=\'team\']').val(item['label']);
-    $('input[name=\'module_agentfy_setting[team_id]\']').val(item['value']);
-}
+$('input[name=\'team\']').ai_autocomplete({
+    'source': function(request, response) {
+        $.ajax({
+            url: 'index.php?route=extension/module/agentfy/autocompleteTeams&user_token={{ user_token }}&filter_name=' +  encodeURIComponent(request),
+            dataType: 'json',
+            success: function(json) {
+                json.unshift({
+                    team_id: 0,
+                    name: '{{ text_none }}'
+                });
+
+                response($.map(json, function(item) {
+                    return {
+                        label: item['name'],
+                        value: item['team_id']
+                    }
+                }));
+            }
+        });
+    },
+    'select': function(item) {
+        $('input[name=\'team\']').val(item['label']);
+        $('input[name=\'module_agentfy_setting[team_id]\']').val(item['value']);
+    }
 });
 </script>
 <style>
@@ -884,5 +1065,470 @@ $('input[name=\'team\']').autocomplete({
         max-width: 600px;
         text-align: center;
     }
+
+    /* Agent fieldset styles */
+    #tab-catalog fieldset {
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        padding: 20px;
+        margin-bottom: 20px;
+        background: #fafafa;
+    }
+    #tab-catalog fieldset legend {
+        font-size: 16px;
+        font-weight: 600;
+        padding: 0 10px;
+        width: auto;
+        margin-bottom: 15px;
+        color: #333;
+    }
+
+    /* Chat styles */
+    .agentfy-chat-container {
+        display: flex;
+        flex-direction: column;
+        height: 600px;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        overflow: hidden;
+        background: #f5f5f5;
+    }
+    .agentfy-chat-messages {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+    .agentfy-chat-welcome {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 100%;
+        text-align: center;
+    }
+    .agentfy-chat-examples {
+        max-width: 600px;
+    }
+    .agentfy-chat-example-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        margin-top: 12px;
+    }
+    .agentfy-chat-example-btn {
+        padding: 12px 16px;
+        background: white;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.2s;
+        font-size: 13px;
+    }
+    .agentfy-chat-example-btn:hover {
+        background: #e8e8e8;
+        border-color: #bbb;
+    }
+    .agentfy-chat-message {
+        max-width: 80%;
+        padding: 12px 16px;
+        border-radius: 12px;
+        line-height: 1.5;
+    }
+    .agentfy-chat-message.user {
+        align-self: flex-end;
+        background: #337ab7;
+        color: white;
+    }
+    .agentfy-chat-message.assistant {
+        align-self: flex-start;
+        background: white;
+        border: 1px solid #ddd;
+    }
+    .agentfy-chat-message.assistant pre {
+        background: #f5f5f5;
+        padding: 12px;
+        border-radius: 4px;
+        overflow-x: auto;
+        margin: 8px 0;
+        font-size: 12px;
+    }
+    .agentfy-chat-message.assistant code {
+        font-size: 12px;
+    }
+    .agentfy-chat-message.error {
+        align-self: center;
+        background: #f2dede;
+        color: #a94442;
+        border: 1px solid #ebccd1;
+    }
+    .agentfy-chat-message.system {
+        align-self: center;
+        background: #fcf8e3;
+        color: #8a6d3b;
+        border: 1px solid #faebcc;
+        font-size: 13px;
+    }
+    .agentfy-chat-input-container {
+        display: flex;
+        gap: 12px;
+        padding: 16px;
+        background: white;
+        border-top: 1px solid #ddd;
+    }
+    .agentfy-chat-input-container textarea {
+        flex: 1;
+        resize: none;
+    }
+    .agentfy-chat-input-container button {
+        white-space: nowrap;
+    }
+    .agentfy-chat-typing {
+        display: flex;
+        gap: 4px;
+        padding: 8px 12px;
+    }
+    .agentfy-chat-typing span {
+        width: 8px;
+        height: 8px;
+        background: #999;
+        border-radius: 50%;
+        animation: typing 1.4s infinite ease-in-out;
+    }
+    .agentfy-chat-typing span:nth-child(1) { animation-delay: 0s; }
+    .agentfy-chat-typing span:nth-child(2) { animation-delay: 0.2s; }
+    .agentfy-chat-typing span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+        0%, 60%, 100% { transform: translateY(0); }
+        30% { transform: translateY(-10px); }
+    }
+    .agentfy-chat-tool-call {
+        font-size: 12px;
+        background: #d9edf7;
+        border: 1px solid #bce8f1;
+        border-radius: 4px;
+        padding: 8px 12px;
+        margin: 4px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .agentfy-chat-tool-call strong {
+        color: #31708f;
+    }
+    .agentfy-chat-tool-call.success {
+        background: #dff0d8;
+        border-color: #d6e9c6;
+    }
+    .agentfy-chat-tool-call.success strong {
+        color: #3c763d;
+    }
+    .agentfy-chat-tool-call.success i {
+        color: #3c763d;
+    }
+    .agentfy-chat-tool-call.error {
+        background: #f2dede;
+        border-color: #ebccd1;
+    }
+    .agentfy-chat-tool-call.error strong {
+        color: #a94442;
+    }
+    .agentfy-chat-tool-call.error i {
+        color: #a94442;
+    }
+    .agentfy-chat-tool-call i {
+        color: #337ab7;
+    }
 </style>
+<script type="text/javascript">
+(function() {
+    var apiUrl = '{{ module_agentfy_setting['api_url'] }}';
+    var apiKey = '{{ module_agentfy_setting['api_key'] }}';
+    var agentId = '{{ module_agentfy_setting['admin_agent_id'] }}';
+    var chatMessages = document.getElementById('chat-messages');
+    var chatInput = document.getElementById('chat-input');
+    var chatSendBtn = document.getElementById('chat-send-btn');
+    var isProcessing = false;
+    var conversationHistory = [];
+    var chatId = null;
+
+    function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function formatMessage(text) {
+        if (!text) return '';
+
+        // Convert code blocks
+        text = text.replace(/```(\w+)?\n?([\s\S]*?)\n?```/g, function(match, lang, code) {
+            return '<pre><code class="language-' + (lang || '') + '">' + escapeHtml(code.trim()) + '</code></pre>';
+        });
+
+        // Convert inline code
+        text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+
+        // Convert bold
+        text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+        // Convert italic
+        text = text.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+        // Convert line breaks to <br>
+        text = text.replace(/\n/g, '<br>');
+
+        return text;
+    }
+
+    function addMessage(content, type, messageDiv) {
+        var welcome = chatMessages ? chatMessages.querySelector('.agentfy-chat-welcome') : null;
+        if (welcome) {
+            welcome.style.display = 'none';
+        }
+
+        if (!messageDiv) {
+            messageDiv = document.createElement('div');
+            messageDiv.className = 'agentfy-chat-message ' + type;
+            if (chatMessages) chatMessages.appendChild(messageDiv);
+        }
+
+        messageDiv.innerHTML = type === 'user' ? escapeHtml(content) : formatMessage(content);
+        if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+        return messageDiv;
+    }
+
+    function addTypingIndicator() {
+        var typingDiv = document.createElement('div');
+        typingDiv.className = 'agentfy-chat-message assistant agentfy-chat-typing';
+        typingDiv.id = 'typing-indicator';
+        typingDiv.innerHTML = '<span></span><span></span><span></span>';
+        if (chatMessages) chatMessages.appendChild(typingDiv);
+        if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    function removeTypingIndicator() {
+        var indicator = document.getElementById('typing-indicator');
+        if (indicator) {
+            indicator.remove();
+        }
+    }
+
+    function addToolCallMessage(toolName) {
+        var toolDiv = document.createElement('div');
+        toolDiv.className = 'agentfy-chat-tool-call';
+        toolDiv.innerHTML = '<i class="fa fa-cog fa-spin"></i> <strong>{{ text_chat_tool_call }}</strong> ' + escapeHtml(toolName);
+        if (chatMessages) chatMessages.appendChild(toolDiv);
+        if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+        return toolDiv;
+    }
+
+    function updateToolCallMessage(toolDiv, toolName, success) {
+        if (toolDiv) {
+            toolDiv.innerHTML = '<i class="fa fa-' + (success ? 'check' : 'times') + '"></i> <strong>' + escapeHtml(toolName) + '</strong>';
+            toolDiv.className = 'agentfy-chat-tool-call ' + (success ? 'success' : 'error');
+        }
+    }
+
+    async function createChat() {
+        var response = await fetch(apiUrl + '/agents/' + agentId + '/chats', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Api-Key': apiKey
+            },
+            body: JSON.stringify({
+                title: 'OpenCart Admin Chat'
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to create chat: ' + response.status);
+        }
+
+        var data = await response.json();
+        return data.id;
+    }
+
+    async function sendMessage(message) {
+        // Create chat if not exists
+        if (!chatId) {
+            chatId = await createChat();
+        }
+
+        // Add user message to history
+        conversationHistory.push({
+            role: 'user',
+            content: message
+        });
+
+        // Format messages for the API
+        var apiMessages = conversationHistory.map(function(msg) {
+            return {
+                role: msg.role,
+                content: msg.content
+            };
+        });
+
+        var response = await fetch(apiUrl + '/streams/bedrock', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Api-Key': apiKey
+            },
+            body: JSON.stringify({
+                agentId: agentId,
+                chatId: chatId,
+                messages: apiMessages
+            })
+        });
+
+        if (!response.ok) {
+            throw new Error('API Error: ' + response.status + ' ' + response.statusText);
+        }
+
+        return response;
+    }
+
+    async function processMessage(message) {
+        if (isProcessing || !chatMessages) return;
+        isProcessing = true;
+
+        chatSendBtn.disabled = true;
+        addMessage(message, 'user');
+        addTypingIndicator();
+
+        var assistantMessageDiv = null;
+        var fullResponse = '';
+
+        try {
+            var response = await sendMessage(message);
+
+            removeTypingIndicator();
+
+            // Create assistant message div for streaming
+            assistantMessageDiv = document.createElement('div');
+            assistantMessageDiv.className = 'agentfy-chat-message assistant';
+            chatMessages.appendChild(assistantMessageDiv);
+
+            // Handle streaming response (raw text chunks from /streams/bedrock)
+            var reader = response.body.getReader();
+            var decoder = new TextDecoder();
+
+            while (true) {
+                var result = await reader.read();
+                if (result.done) break;
+
+                var chunk = decoder.decode(result.value, { stream: true });
+                fullResponse += chunk;
+                addMessage(fullResponse, 'assistant', assistantMessageDiv);
+            }
+
+            // Add assistant response to history
+            if (fullResponse) {
+                conversationHistory.push({
+                    role: 'assistant',
+                    content: fullResponse
+                });
+            }
+
+        } catch (error) {
+            removeTypingIndicator();
+            console.error('Chat error:', error);
+            addMessage('{{ text_chat_error }}: ' + error.message, 'error');
+        }
+
+        isProcessing = false;
+        chatSendBtn.disabled = false;
+        if (chatInput) chatInput.focus();
+    }
+
+    // Event listeners
+    if (chatSendBtn) {
+        chatSendBtn.addEventListener('click', function() {
+            var message = chatInput.value.trim();
+            if (message) {
+                chatInput.value = '';
+                processMessage(message);
+            }
+        });
+    }
+
+    if (chatInput) {
+        chatInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatSendBtn.click();
+            }
+        });
+    }
+
+    // Example buttons
+    document.querySelectorAll('.agentfy-chat-example-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var message = this.getAttribute('data-message');
+            if (message && chatInput) {
+                chatInput.value = message;
+                chatSendBtn.click();
+            }
+        });
+    });
+
+    // MCP API Key generation
+    var btnGenerateMcpKey = document.getElementById('btn-generate-mcp-key');
+    if (btnGenerateMcpKey) {
+        btnGenerateMcpKey.addEventListener('click', function() {
+            var key = 'mcp_' + Array.from(crypto.getRandomValues(new Uint8Array(32)))
+                .map(function(b) { return b.toString(16).padStart(2, '0'); })
+                .join('');
+            document.getElementById('input-mcp-api-key').value = key;
+        });
+    }
+
+    // Copy MCP API Key
+    var btnCopyMcpKey = document.getElementById('btn-copy-mcp-key');
+    if (btnCopyMcpKey) {
+        btnCopyMcpKey.addEventListener('click', function() {
+            var input = document.getElementById('input-mcp-api-key');
+            navigator.clipboard.writeText(input.value).then(function() {
+                btnCopyMcpKey.textContent = 'Copied!';
+                setTimeout(function() {
+                    btnCopyMcpKey.textContent = '{{ button_copy }}';
+                }, 2000);
+            });
+        });
+    }
+
+    // Copy MCP Endpoint
+    var btnCopyMcpEndpoint = document.getElementById('btn-copy-mcp-endpoint');
+    if (btnCopyMcpEndpoint) {
+        btnCopyMcpEndpoint.addEventListener('click', function() {
+            var input = document.getElementById('input-mcp-endpoint');
+            navigator.clipboard.writeText(input.value).then(function() {
+                btnCopyMcpEndpoint.textContent = 'Copied!';
+                setTimeout(function() {
+                    btnCopyMcpEndpoint.textContent = '{{ button_copy }}';
+                }, 2000);
+            });
+        });
+    }
+
+    // Copy MCP Customer Endpoint
+    var btnCopyMcpCustomerEndpoint = document.getElementById('btn-copy-mcp-customer-endpoint');
+    if (btnCopyMcpCustomerEndpoint) {
+        btnCopyMcpCustomerEndpoint.addEventListener('click', function() {
+            var input = document.getElementById('input-mcp-customer-endpoint');
+            navigator.clipboard.writeText(input.value).then(function() {
+                btnCopyMcpCustomerEndpoint.textContent = 'Copied!';
+                setTimeout(function() {
+                    btnCopyMcpCustomerEndpoint.textContent = '{{ button_copy }}';
+                }, 2000);
+            });
+        });
+    }
+})();
+</script>
 {{ footer }}

@@ -189,7 +189,7 @@ class ModelExtensionAgentfyApi extends Model
             "whitelist" => $agent['whitelist'],
         ], $store_id);
 
-        return !empty($response) ? $response['data'] : null;
+        return !empty($response) && isset($response['data']) ? $response['data'] : $response;
     }
 
 
@@ -359,6 +359,90 @@ class ModelExtensionAgentfyApi extends Model
         }
     }
 
+    /**
+     * Get all MCP servers for an agent
+     */
+    public function getMcpServers($agentId, $store_id)
+    {
+        $response = $this->request("GET", "/agents/" . $agentId . "/mcp-servers", [], $store_id, "");
+
+        if (!empty($response["data"])) {
+            return $response["data"];
+        }
+        return [];
+    }
+
+    /**
+     * Get MCP server by name for an agent
+     */
+    public function getMcpServerByName($agentId, $name, $store_id)
+    {
+        $servers = $this->getMcpServers($agentId, $store_id);
+        foreach ($servers as $server) {
+            if ($server['name'] === $name) {
+                return $server;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Create MCP server for an agent
+     */
+    public function addMcpServer($agentId, $name, $url, $type = 'HTTP', $config = [], $store_id = 0)
+    {
+        $response = $this->request("POST", "/agents/" . $agentId . "/mcp-servers", [
+            "name" => $name,
+            "url" => $url,
+            "type" => $type,
+            "config" => $config
+        ], $store_id, "");
+
+        return !empty($response["data"]) ? $response["data"] : null;
+    }
+
+    /**
+     * Update MCP server
+     */
+    public function updateMcpServer($agentId, $mcpServerId, $name, $url, $type = 'HTTP', $config = [], $store_id = 0)
+    {
+        $response = $this->request("PUT", "/agents/" . $agentId . "/mcp-servers/" . $mcpServerId, [
+            "name" => $name,
+            "url" => $url,
+            "type" => $type,
+            "config" => $config
+        ], $store_id, "");
+
+        return !empty($response["data"]) ? $response["data"] : null;
+    }
+
+    /**
+     * Delete MCP server
+     */
+    public function deleteMcpServer($agentId, $mcpServerId, $store_id)
+    {
+        $this->request("DELETE", "/agents/" . $agentId . "/mcp-servers/" . $mcpServerId, [], $store_id, "");
+    }
+
+    /**
+     * Create or update MCP server for an agent (upsert by name)
+     */
+    public function upsertMcpServer($agentId, $name, $url, $type = 'HTTP', $config = [], $store_id = 0)
+    {
+        $existingServer = $this->getMcpServerByName($agentId, $name, $store_id);
+
+        if ($existingServer) {
+            // Update existing server if URL changed
+            if ($existingServer['url'] !== $url || $existingServer['type'] !== $type) {
+                return $this->updateMcpServer($agentId, $existingServer['id'], $name, $url, $type, $config, $store_id);
+            }
+            return $existingServer;
+        } else {
+            // Create new server
+            return $this->addMcpServer($agentId, $name, $url, $type, $config, $store_id);
+        }
+    }
+
     public function request($method, $url, $body = [], $store_id = 0, $prefix="/teams/:teamId", $team_id = null)
     {
         $this->load->model("setting/setting");
@@ -387,8 +471,11 @@ class ModelExtensionAgentfyApi extends Model
 
         $headers = [
             "Content-Type: application/json",
-            "api-key: " . $module_setting["api_key"],
         ];
+
+        if (!empty($module_setting["api_key"])) {
+            $headers[] = "api-key: " . $module_setting["api_key"];
+        }
 
         if (isset($this->session->data['agentfy_bearer_token'])) {
             $headers[] = "Authorization: Bearer " . $this->session->data['agentfy_bearer_token'];
