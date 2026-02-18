@@ -1,0 +1,48 @@
+# OpenCart 3 + Agentfy — docker-compose with separate MySQL
+# Usage: docker compose up -d
+name: agentfy-oc3
+services:
+  mysql:
+    image: mariadb:10.5
+    container_name: oc3-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: opencart
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  oc3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oc3
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      APACHE_DOCUMENT_ROOT: /var/www/html
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_DATABASE: opencart
+      DB_PREFIX: oc_
+      OPENCART_PASSWORD: pass
+      OPENCART_URL_HTTP: http://localhost:8080/
+      OPENCART_URL_HTTPS: http://localhost:8080/
+    volumes:
+      - ./admin:/var/www/html/admin
+      - ./catalog:/var/www/html/catalog
+      - ./system:/var/www/html/system
+      - ./config.php:/var/www/html/config.php
+      - ./index.php:/var/www/html/index.php
+      - ./install.json:/var/www/html/install.json
+    restart: unless-stopped
