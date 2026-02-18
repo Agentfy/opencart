@@ -1,4 +1,5 @@
 build.xml
+mysql_data/
 CHANGELOG_AUTO.md
 CHANGELOG.md
 composer.json

@@ -1,0 +1,49 @@
+# OpenCart 4 + Agentfy — docker-compose with separate MySQL
+# Usage: docker compose up -d
+name: agentfy-oc4
+services:
+  mysql:
+    image: mariadb:10.5
+    container_name: oc4-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: opencart
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  oc4:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: oc4
+    depends_on:
+      mysql:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+    environment:
+      APACHE_DOCUMENT_ROOT: /var/www/html
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_DATABASE: opencart
+      DB_PREFIX: oc_
+      OPENCART_PASSWORD: password
+      OPENCART_URL_HTTP: http://localhost:8080/
+      OPENCART_URL_HTTPS: http://localhost:8080/
+      ADMIN_DIR: backend
+    volumes:
+      - ./admin:/var/www/html/extension/agentfy/admin
+      - ./catalog:/var/www/html/extension/agentfy/catalog
+      - ./system:/var/www/html/extension/agentfy/system
+      - ./install.json:/var/www/html/extension/agentfy/install.json
+    restart: unless-stopped
