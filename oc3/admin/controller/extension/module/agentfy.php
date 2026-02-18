@@ -201,6 +201,18 @@ class ControllerExtensionModuleAgentfy extends Controller
             }
         }
 
+        // Mask API keys — never send full values to frontend
+        $api_key = isset($data['module_agentfy_setting']['api_key']) ? $data['module_agentfy_setting']['api_key'] : '';
+        $mcp_api_key = isset($data['module_agentfy_setting']['mcp_api_key']) ? $data['module_agentfy_setting']['mcp_api_key'] : '';
+
+        $data['api_key_is_set'] = !empty($api_key);
+        $data['api_key_masked'] = !empty($api_key) ? '******' . substr($api_key, -4) : '';
+        $data['mcp_api_key_is_set'] = !empty($mcp_api_key);
+        $data['mcp_api_key_masked'] = !empty($mcp_api_key) ? '******' . substr($mcp_api_key, -4) : '';
+
+        $data['module_agentfy_setting']['api_key'] = '';
+        $data['module_agentfy_setting']['mcp_api_key'] = '';
+
         $data['docs_href'] = 'https://docs.agentfy.ai';
 
         if (isset($this->request->post["module_agentfy_display"])) {
@@ -362,7 +374,19 @@ class ControllerExtensionModuleAgentfy extends Controller
                 "module_agentfy", $this->store_id
             );
 
+            // Preserve existing API keys if not provided in POST (masked fields)
+            $raw = isset($setting['module_agentfy_setting']) ? $setting['module_agentfy_setting'] : array();
+            $existing_setting = is_array($raw) ? $raw : (json_decode($raw, true) ?: array());
+
             $setting = array_replace_recursive($setting, $this->request->post);
+
+            if (empty($setting['module_agentfy_setting']['api_key']) && !empty($existing_setting['api_key'])) {
+                $setting['module_agentfy_setting']['api_key'] = $existing_setting['api_key'];
+            }
+
+            if (empty($setting['module_agentfy_setting']['mcp_api_key']) && !empty($existing_setting['mcp_api_key'])) {
+                $setting['module_agentfy_setting']['mcp_api_key'] = $existing_setting['mcp_api_key'];
+            }
 
             $this->model_setting_setting->editSetting(
                 "module_agentfy",
@@ -910,14 +934,16 @@ class ControllerExtensionModuleAgentfy extends Controller
             $this->error["warning"] = $this->language->get("error_permission");
         }
 
-        if (
-            utf8_strlen(
-                $this->request->post["module_agentfy_setting"]["api_key"]
-            ) < 3 ||
-            utf8_strlen(
-                $this->request->post["module_agentfy_setting"]["api_key"]
-            ) > 64
-        ) {
+        $api_key_value = $this->request->post["module_agentfy_setting"]["api_key"];
+
+        // Skip validation if key is empty (not being changed) and already exists in DB
+        if (empty($api_key_value)) {
+            $existing = $this->model_setting_setting->getSettingValue("module_agentfy_setting", $this->store_id);
+            $existing_data = !empty($existing) ? json_decode($existing, true) : array();
+            if (empty($existing_data['api_key'])) {
+                $this->error["api_key"] = $this->language->get("error_api_key");
+            }
+        } elseif (utf8_strlen($api_key_value) < 3 || utf8_strlen($api_key_value) > 64) {
             $this->error["api_key"] = $this->language->get("error_api_key");
         }
 
@@ -956,6 +982,23 @@ class ControllerExtensionModuleAgentfy extends Controller
         }
 
         return !$this->error;
+    }
+
+    public function getMcpApiKey()
+    {
+        $json = array();
+
+        if (!$this->user->hasPermission('modify', 'extension/module/agentfy')) {
+            $json['error'] = 'Permission denied';
+        } else {
+            $this->load->model('setting/setting');
+            $setting = $this->model_setting_setting->getSettingValue('module_agentfy_setting', $this->store_id);
+            $data = is_array($setting) ? $setting : (json_decode($setting, true) ?: array());
+            $json['mcp_api_key'] = isset($data['mcp_api_key']) ? $data['mcp_api_key'] : '';
+        }
+
+        $this->response->addHeader('Content-Type: application/json');
+        $this->response->setOutput(json_encode($json));
     }
 
     public function autocompleteAgents()

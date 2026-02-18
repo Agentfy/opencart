@@ -127,3 +127,4 @@ $_['text_mcp_customer_endpoint'] = 'MCP Customer Endpoint';
 $_['text_mcp_customer_endpoint_help'] = 'Use this URL for customer-facing tools (cart, product search, categories). No API key required - uses session for cart operations.';
 $_['button_generate_key'] = 'Generate Key';
 $_['button_copy'] = 'Copy';
+$_['button_change_key'] = 'Change';
