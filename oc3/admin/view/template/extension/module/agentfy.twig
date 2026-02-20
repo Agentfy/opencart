@@ -50,7 +50,7 @@
             <div class="panel-body">
                 <form action="{{ action }}" method="post" enctype="multipart/form-data" id="form-module" class="form-horizontal">
                     <ul class="nav nav-tabs">
-                        {% if not module_agentfy_setting['api_key'] %}
+                        {% if not api_key_is_set %}
                              <li class="active">
                                 <a href="#tab-quick-launch" data-toggle="tab">{{ tab_quick_launch }}</a>
                             </li>
@@ -58,7 +58,7 @@
                                 <a href="#tab-general" data-toggle="tab">{{ tab_general }}</a>
                             </li>
                         {% endif %}
-                        {% if module_agentfy_setting['api_key'] %}
+                        {% if api_key_is_set %}
                             <li class="active">
                                 <a href="#tab-sources" data-toggle="tab">{{ tab_sources }}</a>
                             </li>
@@ -77,7 +77,7 @@
                         {% endif %}
                     </ul>
                     <div class="tab-content">
-                        <div class="tab-pane {% if not module_agentfy_setting['api_key'] %} active {% endif %}" id="tab-quick-launch">
+                        <div class="tab-pane {% if not api_key_is_set %} active {% endif %}" id="tab-quick-launch">
                             <div class="launch-block">
                                 <p class="launch-block__text">{{ text_launch }}</p>
                                 <button class="launch-block__button btn btn-primary btn-lg" type="button" data-toggle="modal" data-target="#launch_modal">{{ button_launch }}</button>
@@ -344,7 +344,7 @@
                                 </div>
                             </fieldset>
                         </div>
-                        {% if module_agentfy_setting['api_key'] %}
+                        {% if api_key_is_set %}
                         <div class="tab-pane" id="tab-display">
                             <h1>{{ tab_display }}</h1>
                             <p>{{ text_subtitle_display }}</p>
@@ -863,7 +863,7 @@ $('.module-agentfy').on('click', '.button-save', function() {
         success: function(json) {
             $('.module-agentfy .alert-success').remove();
             $('.module-agentfy .alert-danger').remove();
-            {% if not module_agentfy_setting['api_key'] %}
+            {% if not api_key_is_set %}
             window.location.reload()
             {% endif %}
             if (json['success']) {
@@ -1282,7 +1282,7 @@ $('input[name=\'team\']').ai_autocomplete({
 <script type="text/javascript">
 (function() {
     var apiUrl = '{{ module_agentfy_setting['api_url'] }}';
-    var apiKey = '{{ module_agentfy_setting['api_key'] }}';
+    var apiKey = '{{ api_key_is_set }}';
     var agentId = '{{ module_agentfy_setting['admin_agent_id'] }}';
     var chatMessages = document.getElementById('chat-messages');
     var chatInput = document.getElementById('chat-input');
