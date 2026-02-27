@@ -43,13 +43,54 @@ class ControllerExtensionModuleAgentfy extends Controller
 
         $this->document->setTitle($this->language->get("heading_title"));
 
-        $this->document->addStyle('view/javascript/agentfy/bootstrap-switch.min.css');
-        $this->document->addScript('view/javascript/agentfy/bootstrap-switch.min.js');
-        $this->document->addScript('view/javascript/agentfy/ai_autocomplete.js');
-
         $this->load->model("setting/setting");
 
+        // Load Vue app assets from manifest
+        $manifestPath = DIR_APPLICATION . 'view/javascript/agentfy/manifest.json';
+        $data['vue_scripts'] = [];
+        $data['vue_styles'] = [];
 
+        if (file_exists($manifestPath)) {
+            $manifest = json_decode(file_get_contents($manifestPath), true);
+
+            // Check if dev mode (manifest contains absolute URLs)
+            $isDevMode = isset($manifest['dev']) && $manifest['dev'] === true;
+
+            // Manifest format: { files: { id, next, js: [], css: [] } }
+            if ($manifest && isset($manifest['files'])) {
+                $currentChunk = $manifest['files'];
+                while (!empty($currentChunk)) {
+                    if (isset($currentChunk['js']) && is_array($currentChunk['js'])) {
+                        foreach ($currentChunk['js'] as $jsFile) {
+                            // In dev mode, use absolute URLs as-is; in prod, prepend relative path
+                            if ($isDevMode || strpos($jsFile, 'http') === 0) {
+                                $data['vue_scripts'][] = $jsFile;
+                            } else {
+                                $data['vue_scripts'][] = 'view/javascript/agentfy/' . basename($jsFile);
+                            }
+                        }
+                    }
+                    if (isset($currentChunk['css']) && is_array($currentChunk['css'])) {
+                        foreach ($currentChunk['css'] as $cssFile) {
+                            if ($isDevMode || strpos($cssFile, 'http') === 0) {
+                                $data['vue_styles'][] = $cssFile;
+                            } else {
+                                $data['vue_styles'][] = 'view/javascript/agentfy/' . basename($cssFile);
+                            }
+                        }
+                    }
+                    $currentChunk = $currentChunk['next'] ?? null;
+                }
+            }
+        }
+
+        $data['baseUrl'] = HTTP_SERVER;
+
+        if (isset($this->request->server['HTTPS']) && (($this->request->server['HTTPS'] == 'on') || ($this->request->server['HTTPS'] == '1'))) {
+            $data['siteUrl'] = HTTPS_CATALOG;
+        } else {
+            $data['siteUrl'] = HTTP_CATALOG;
+        }
 
         if (isset($this->error["api_key"])) {
             $data["error_api_key"] = $this->error["api_key"];

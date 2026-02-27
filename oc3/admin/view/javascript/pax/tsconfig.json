@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "useDefineForClassFields": true,
+    "module": "ESNext",
+    "lib": ["ES2020", "DOM", "DOM.Iterable"],
+    "skipLibCheck": true,
+
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "preserve",
+
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "#common": ["src/slices/common/index.ts"],
+      "#common/*": ["src/slices/common/*"],
+      "#settings": ["src/slices/settings/index.ts"],
+      "#settings/*": ["src/slices/settings/*"],
+      "#sources": ["src/slices/sources/index.ts"],
+      "#sources/*": ["src/slices/sources/*"],
+      "#chat": ["src/slices/chat/index.ts"],
+      "#chat/*": ["src/slices/chat/*"],
+      "#agents": ["src/slices/agents/index.ts"],
+      "#agents/*": ["src/slices/agents/*"],
+      "#display": ["src/slices/display/index.ts"],
+      "#display/*": ["src/slices/display/*"],
+      "#launch": ["src/slices/launch/index.ts"],
+      "#launch/*": ["src/slices/launch/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.vue"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}

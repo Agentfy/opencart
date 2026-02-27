@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agentfy Admin - Dev</title>
+</head>
+<body>
+  <div id="agentfy-app"></div>
+  <script>
+    // Mock config for development
+    window.AGENTFY_CONFIG = {
+      baseUrl: 'http://localhost/admin/',
+      userToken: 'dev-token',
+      storeId: 0,
+      storeName: 'Demo Store',
+      settings: {
+        api_key: '',
+        api_url: 'https://api.agentfy.ai',
+        mcp_api_key: '',
+        team_id: '',
+        agent_id: '',
+        admin_agent_id: '',
+        topseller_count: 10,
+        bestseller_count: 10,
+        index_out_of_stock: 0,
+        index_disabled_products: 0,
+        admin_only_access: 0,
+        product_template: '',
+        category_template: '',
+        manufacturer_template: ''
+      },
+      display: {
+        welcomeMessage: {},
+        button: {
+          title: 'Chat',
+          icon: 'message-circle',
+          color: '#3b82f6',
+          size: 'md',
+          type: 'rounded',
+          shadow: 'md',
+          animation: 'none',
+          position: { right: '20px', bottom: '20px' }
+        }
+      },
+      apiKeyIsSet: false,
+      mcpApiKeyIsSet: false,
+      mcpAdminUrl: 'http://localhost/index.php?route=extension/module/agentfy/mcpAdmin',
+      mcpCustomerUrl: 'http://localhost/index.php?route=extension/module/agentfy/mcp',
+      agent: { name: '', prompt: '' },
+      adminAgent: { name: '', prompt: '' },
+      team: '',
+      sources: [],
+      languages: [{ language_id: 1, name: 'English', code: 'en' }],
+      texts: {
+        heading_title: 'Agentfy',
+        tab_quick_launch: 'Quick Launch',
+        tab_sources: 'Sources',
+        tab_chat: 'Chat',
+        tab_catalog: 'Catalog',
+        tab_display: 'Display',
+        tab_general: 'General'
+      }
+    };
+  </script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
