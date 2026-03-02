@@ -103,15 +103,49 @@ class ModelExtensionModuleAgentfyProduct extends Model {
         $description = utf8_substr(trim(strip_tags(html_entity_decode($product['description'], ENT_QUOTES, 'UTF-8'))), 0, $description_length) . '..';
       }
 
+      $this->load->model('tool/image');
+      if (!empty($product['image'])) {
+        $image = $this->model_tool_image->resize($product['image'], $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_height'));
+      } else {
+        $image = $this->model_tool_image->resize('placeholder.png', $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_width'), $this->config->get('theme_' . $this->config->get('config_theme') . '_image_product_height'));
+      }
+
+
+
+    if ($this->customer->isLogged() || !$this->config->get('config_customer_price')) {
+        $price = $this->currency->format($this->tax->calculate($product['price'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
+    } else {
+        $price = false;
+    }
+
+    if (!is_null($product['special']) && (float)$product['special'] >= 0) {
+        $special = $this->currency->format($this->tax->calculate($product['special'], $product['tax_class_id'], $this->config->get('config_tax')), $this->session->data['currency']);
+        $tax_price = (float)$product['special'];
+    } else {
+        $special = false;
+        $tax_price = (float)$product['price'];
+    }
+
+    if ($this->config->get('config_tax')) {
+        $tax = $this->currency->format($tax_price, $this->session->data['currency']);
+    } else {
+        $tax = false;
+    }
+
+
       $products_list[] = array(
         'product_id' => (int)$product['product_id'],
         'name' => $product['name'],
         'model' => $product['model'],
-        'price' => (float)$product['price'],
-        'special' => !empty($product['special']) ? (float)$product['special'] : null,
-        'rating' => (int)$product['rating'],
+        'description' => utf8_substr(trim(strip_tags(html_entity_decode($product['description'], ENT_QUOTES, 'UTF-8'))), 0, $this->config->get('theme_' . $this->config->get('config_theme') . '_product_description_length')) . '..',
+        'price'       => $price,
+        'special'     => $special,
+        'tax'         => $tax,
+        'minimum'     => $product['minimum'] > 0 ? $product['minimum'] : 1,
+        'rating'      => $product['rating'],
         'reviews' => (int)(isset($product['reviews']) ? $product['reviews'] : 0),
-        'image' => isset($product['image']) ? $product['image'] : '',
+        'href'        => str_replace('&amp;', '&', $this->url->link('product/product', 'product_id=' . $product['product_id'])),
+        'image' => $image,
         'description' => $description
       );
     }
